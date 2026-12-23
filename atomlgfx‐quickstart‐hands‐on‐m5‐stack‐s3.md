@@ -6,7 +6,7 @@ Elixir で組み込み機器のグラフィックスアプリケーションを�
 - 対象者：Elixir の基本文法を理解している方
 - 想定時間：90 分（環境の事前準備を除く、目安）
 - 実機検証日：2026-12-23
-- 検証時の AtomLGFX: `75aedd632f4485c31a4b6f7a116c493cf3709d04`（実験用の変更を含む）
+- 検証時の AtomLGFX: `v0.4.0`
 
 ## はじめに
 
@@ -24,9 +24,7 @@ AtomLGFX は、組み込み機器向けのグラフィックスライブラリ�
 
 ## 使用するハードウェア
 
-本ハンズオンでは、M5Stack CoreS3 を使用します。
-
-ESP32-S3、LCD、タッチスクリーンが一体化されているため、追加の配線なしでグラフィックスアプリケーションを開発できます。
+本ハンズオンでは、ESP32-S3、LCD、タッチスクリーンが一体化された M5Stack CoreS3 を使用します。追加の配線は不要です。
 
 ### 必要なもの
 
@@ -40,28 +38,18 @@ ESP32-S3、LCD、タッチスクリーンが一体化されているため、追
 |---|---|
 | MCU | ESP32-S3 |
 | Flash | 16 MB |
-| LCD | ILI9342C（320 × 240 ピクセル） |
-| LCD の通信方式 | SPI |
-| タッチコントローラー | FT6336U |
-| タッチの通信方式 | I2C |
+| LCD | ILI9342C（320 × 240 ピクセル、SPI） |
+| タッチ | FT6336U（I2C） |
 
 ### ハードウェアの構成
 
-<img width="600" alt="hardware" src="https://github.com/user-attachments/assets/853a37db-0c53-4b9a-a8a5-0b1b879846d2" />
+<img width="600" alt="ハードウェアの構成" src="https://github.com/user-attachments/assets/853a37db-0c53-4b9a-a8a5-0b1b879846d2" />
 
-開発用 PC と CoreS3 は USB ケーブルで接続します。
-USB 経由でファームウェアや Elixir アプリケーションを書き込み、
-実行時のログを確認します。
+開発用 PC と CoreS3 を USB で接続し、ファームウェアやアプリケーションの書き込み、実行時のログ確認を行います。
 
-CoreS3 内部では、ESP32-S3 が SPI 経由で LCD を制御し、
-I2C 経由でタッチスクリーンの入力情報を取得します。
+LCD やタッチスクリーンの制御は AtomLGFX が担うため、Elixir 側では描画や入力処理に集中できます。
 
-これらのハードウェアの制御は AtomLGFX が担うため、
-Elixir 側では描画やタッチ入力の処理に集中できます。
-
-### 参考資料
-
-- [M5Stack CoreS3 — 公式ドキュメント](https://docs.m5stack.com/en/core/CoreS3)
+参考：[M5Stack CoreS3 — 公式ドキュメント](https://docs.m5stack.com/en/core/CoreS3)
 
 ---
 
