@@ -66,13 +66,15 @@ LCD やタッチスクリーンの制御は AtomLGFX が担うため、Elixir �
 | ツール | 用途 |
 |---|---|
 | [Git](https://git-scm.com/) | ソースコードの取得 |
-| [Elixir / Erlang OTP](https://elixir-lang.org/install.html) | Elixir アプリケーションの開発 |
-| [EIM](https://github.com/espressif/idf-im-ui) | ESP-IDF のインストール・管理 |
+| [Elixir / Erlang/OTP](https://elixir-lang.org/install.html) | Elixir アプリケーションの開発 |
+| [EIM（CLI 版）](https://github.com/espressif/idf-im-ui) | ESP-IDF のインストール・管理 |
 | [just](https://github.com/casey/just) | 開発タスクの実行 |
 | [esptool](https://github.com/espressif/esptool) | ESP32 への書き込み |
 | [tio](https://github.com/tio/tio) | シリアル通信・ログ確認 |
 
 ESP-IDF のビルドに必要なシステムパッケージについては、[ESP-IDF 公式ドキュメント](https://docs.espressif.com/projects/esp-idf/en/stable/esp32s3/get-started/) を参照してください。
+
+なお、現行の ExAtomVM では `esptool.py` コマンドを使用するため、このコマンドも利用可能な状態にしておきます。
 
 #### リポジトリを取得する
 
@@ -96,11 +98,11 @@ just setup
 - Git submodule の取得
 - Elixir ライブラリ・サンプル・ドキュメントの依存関係の取得
 
-ESP-IDF が既にインストールされている場合は、利用可能な既存環境を再利用します。
+利用可能な ESP-IDF v5.5.4 の環境が既にある場合は、それを再利用します。
 
 #### CoreS3 を接続する
 
-CoreS3 を USB ケーブルで開発用 PC に接続します。
+CoreS3 を USB ケーブルで開発用 PC に接続し、シリアルポートを確認します。
 
 Linux の場合：
 
@@ -114,7 +116,7 @@ macOS の場合：
 ls /dev/cu.usbmodem*
 ```
 
-AtomLGFX のデフォルトのシリアルポートは `/dev/ttyACM0` です。
+デフォルトのシリアルポートは `/dev/ttyACM0` です。
 
 異なるポートを使用する場合は、環境変数 `ATOMLGFX_PORT` で指定します。
 
@@ -132,7 +134,17 @@ just info
 
 ESP-IDF のバージョンや AtomVM の構築に使用する設定を確認できます。
 
-ESP-IDF v5.5.4 が利用可能で、ターゲットが `esp32s3` になっていれば、次のステップに進みます。
+主な確認項目は以下のとおりです。
+
+```text
+target:      esp32s3
+eim_version: 5.5.4
+idf_ok:      yes
+```
+
+これでカスタム AtomVM ファームウェアを構築する準備ができました。
+
+<img width="600" alt="開発環境のセットアップの流れ" src="https://github.com/user-attachments/assets/d292d272-950e-4030-bef0-825c834d5577" />
 
 ## Step 2. カスタム AtomVM を構築する
 
