@@ -24,23 +24,44 @@ AtomLGFX は、組み込み機器向けのグラフィックスライブラリ�
 
 ## 使用するハードウェア
 
-| 項目 | CoreS3 |
+本ハンズオンでは、M5Stack CoreS3 を使用します。
+
+ESP32-S3、LCD、タッチスクリーンが一体化されているため、追加の配線なしでグラフィックスアプリケーションを開発できます。
+
+### 必要なもの
+
+- M5Stack CoreS3
+- USB Type-C ケーブル（データ通信対応）
+- 開発用 PC
+
+### CoreS3 の主な仕様
+
+| 項目 | 仕様 |
 |---|---|
 | MCU | ESP32-S3 |
 | Flash | 16 MB |
-| LCD | ILI9342C、320 × 240、SPI |
-| Touch | FT6336U、I2C |
-| 接続 | USB データ通信対応ケーブル |
+| LCD | ILI9342C（320 × 240 ピクセル） |
+| LCD の通信方式 | SPI |
+| タッチコントローラー | FT6336U |
+| タッチの通信方式 | I2C |
 
-```mermaid
-flowchart TD
-  PC[開発 PC: Elixir / Mix / ESP-IDF] -->|USB: firmware / AVM| MCU[ESP32-S3: AtomVM + AtomLGFX]
-  MCU -->|SPI: 描画| LCD[ILI9342C LCD]
-  TOUCH[FT6336U Touch] -->|I2C: 座標| MCU
-  MCU -->|USB: ログ| PC
-```
+### ハードウェアの構成
 
-公式情報：[CoreS3](https://docs.m5stack.com/en/core/CoreS3)、[AtomVM](https://www.atomvm.net/)、[LovyanGFX](https://github.com/lovyan03/LovyanGFX)。
+<img width="600" alt="hardware" src="https://github.com/user-attachments/assets/853a37db-0c53-4b9a-a8a5-0b1b879846d2" />
+
+開発用 PC と CoreS3 は USB ケーブルで接続します。
+USB 経由でファームウェアや Elixir アプリケーションを書き込み、
+実行時のログを確認します。
+
+CoreS3 内部では、ESP32-S3 が SPI 経由で LCD を制御し、
+I2C 経由でタッチスクリーンの入力情報を取得します。
+
+これらのハードウェアの制御は AtomLGFX が担うため、
+Elixir 側では描画やタッチ入力の処理に集中できます。
+
+### 参考資料
+
+- [M5Stack CoreS3 — 公式ドキュメント](https://docs.m5stack.com/en/core/CoreS3)
 
 ---
 
