@@ -55,52 +55,86 @@ LCD やタッチスクリーンの制御は AtomLGFX が担うため、Elixir �
 
 # Part 1 — 体験する
 
-## Step 1. 開発環境を準備する
+## Part 1 — 体験する
 
-Git、Elixir/OTP、just、EIM、esptool、tio、C/C++ ビルド環境（CMake、コンパイラ等）を事前に用意します。リポジトリの README とセットアップガイドを優先してください。
+まずは開発環境を準備し、M5Stack CoreS3 上で Elixir のサンプルアプリケーションを動かしてみましょう。
 
-検証環境（LMDE 7 / Bash / ThinkPad P14s Gen 4）：
+### Step 1. 開発環境を準備する
 
-| ツール | 検証バージョン |
+#### 必要なツール
+
+以下のツールを事前にインストールしておきます。
+
+| ツール | 用途 |
 |---|---|
-| Git | 2.47.3 |
-| Elixir / OTP | 1.19.5 / 28 |
-| EIM | 0.23.4 |
-| ESP-IDF | v5.5.4 |
-| just | 1.40.0 |
-| esptool | 5.7.0 |
-| tio | 3.9 |
-| CMake / GCC | 3.31.6 / 14.2.0 |
+| [Git](https://git-scm.com/) | ソースコードの取得 |
+| [Elixir / Erlang OTP](https://elixir-lang.org/install.html) | Elixir アプリケーションの開発 |
+| [EIM](https://github.com/espressif/idf-im-ui) | ESP-IDF のインストール・管理 |
+| [just](https://github.com/casey/just) | 開発タスクの実行 |
+| [esptool](https://github.com/espressif/esptool) | ESP32 への書き込み |
+| [tio](https://github.com/tio/tio) | シリアル通信・ログ確認 |
 
-これらは検証時の値であり、すべてが必須の固定バージョンという意味ではありません。
+ESP-IDF のビルドに必要なシステムパッケージについては、[ESP-IDF 公式ドキュメント](https://docs.espressif.com/projects/esp-idf/en/stable/esp32s3/get-started/) を参照してください。
+
+#### リポジトリを取得する
 
 ```bash
 git clone --recursive https://github.com/piyopiyoex/atomlgfx.git
 cd atomlgfx
+```
+
+LovyanGFX は Git submodule として管理されているため、`--recursive` を指定します。
+
+#### セットアップする
+
+```bash
 just setup
+```
+
+このコマンドで以下の準備を行います。
+
+- Hex・Rebar のセットアップ
+- ESP-IDF v5.5.4 の準備
+- Git submodule の取得
+- Elixir ライブラリ・サンプル・ドキュメントの依存関係の取得
+
+ESP-IDF が既にインストールされている場合は、利用可能な既存環境を再利用します。
+
+#### CoreS3 を接続する
+
+CoreS3 を USB ケーブルで開発用 PC に接続します。
+
+Linux の場合：
+
+```bash
+ls /dev/ttyACM*
+```
+
+macOS の場合：
+
+```bash
+ls /dev/cu.usbmodem*
+```
+
+AtomLGFX のデフォルトのシリアルポートは `/dev/ttyACM0` です。
+
+異なるポートを使用する場合は、環境変数 `ATOMLGFX_PORT` で指定します。
+
+```bash
+export ATOMLGFX_PORT=/dev/cu.usbmodemXXXX
+```
+
+実際に検出されたポート名に置き換えてください。
+
+#### 開発環境を確認する
+
+```bash
 just info
 ```
 
-検証時点を再現する場合は、setup 前に `git checkout 75aedd632f4485c31a4b6f7a116c493cf3709d04` と `git submodule update --init --recursive` を実行します。
+ESP-IDF のバージョンや AtomVM の構築に使用する設定を確認できます。
 
-`just setup` は Hex/Rebar、ESP-IDF、submodule、ライブラリ・ドキュメント・サンプルの依存関係を準備します。ESP-IDF v5.5.4 と ESP32-S3 toolchain が利用可能なら再インストールしません。既存環境で setup は約6秒でした。新規環境ではダウンロード時間が必要です。
-
-```bash
-eim list
-eim run 'idf.py --version' v5.5.4
-eim run 'xtensa-esp32s3-elf-gcc --version' v5.5.4
-```
-
-### USB 接続
-
-Linux の既定ポートは `/dev/ttyACM0`。異なる場合は実際のポートを指定します。
-
-```bash
-ls /dev/ttyACM* /dev/ttyUSB* 2>/dev/null
-export ATOMLGFX_PORT=/dev/ttyACM0
-```
-
-macOS では `ls /dev/cu.usbmodem*` で確認し、実際の名前を `ATOMLGFX_PORT` に設定します（macOS は未検証）。Linux で権限エラーが出る場合はデバイスの所有グループと自分の所属を確認してください。USB ケーブルが充電専用でないことも確認します。
+ESP-IDF v5.5.4 が利用可能で、ターゲットが `esp32s3` になっていれば、次のステップに進みます。
 
 ## Step 2. カスタム AtomVM を構築する
 
