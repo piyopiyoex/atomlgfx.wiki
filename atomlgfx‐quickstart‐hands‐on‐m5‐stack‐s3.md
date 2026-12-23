@@ -53,8 +53,6 @@ LCD やタッチスクリーンの制御は AtomLGFX が担うため、Elixir �
 
 ---
 
-# Part 1 — 体験する
-
 ## Part 1 — 体験する
 
 まずは開発環境を準備し、M5Stack CoreS3 上で Elixir のサンプルアプリケーションを動かしてみましょう。
