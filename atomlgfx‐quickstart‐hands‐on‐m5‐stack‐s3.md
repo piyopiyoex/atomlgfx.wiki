@@ -1,13 +1,3 @@
-# AtomLGFX Quickstart / ハンズオン — M5Stack CoreS3
-
-Elixir で組み込み機器のグラフィックスアプリケーションを開発する
-
-- 対象：[piyopiyoex/atomlgfx](https://github.com/piyopiyoex/atomlgfx)
-- 対象者：Elixir の基本文法を理解している方
-- 想定時間：90 分（環境の事前準備を除く、目安）
-- 実機検証日：2026-12-23
-- 検証時の AtomLGFX: `v0.4.0`
-
 ## はじめに
 
 AtomLGFX は、組み込み機器向けのグラフィックスライブラリである LovyanGFX を、AtomVM 上の Elixir から利用するためのライブラリです。
@@ -43,7 +33,7 @@ AtomLGFX は、組み込み機器向けのグラフィックスライブラリ�
 
 ### ハードウェアの構成
 
-<img width="600" alt="ハードウェアの構成" src="https://github.com/user-attachments/assets/853a37db-0c53-4b9a-a8a5-0b1b879846d2" />
+![atomlgfx-hardware.png](https://qiita-image-store.s3.ap-northeast-1.amazonaws.com/0/82804/383b258d-0201-4b47-9f7c-11efceb03493.png)
 
 開発用 PC と CoreS3 を USB で接続し、ファームウェアやアプリケーションの書き込み、実行時のログ確認を行います。
 
@@ -144,128 +134,282 @@ idf_ok:      yes
 
 これでカスタム AtomVM ファームウェアを構築する準備ができました。
 
-<img width="600" alt="開発環境のセットアップの流れ" src="https://github.com/user-attachments/assets/d292d272-950e-4030-bef0-825c834d5577" />
+![setup-flow.png](https://qiita-image-store.s3.ap-northeast-1.amazonaws.com/0/82804/cfe9dca5-d050-41b5-ae5d-1bad3b47ab3c.png)
 
-## Step 2. カスタム AtomVM を構築する
 
-> 注意：以下の操作は CoreS3 の既存ファームウェアを上書きします。必要なデータは事前にバックアップしてください。
+### Step 2. カスタム AtomVM ファームウェアを構築する
 
-```bash
-time just install-cores3-firmware
-```
+AtomLGFX を利用するには、LovyanGFX と AtomLGFX のネイティブコードを組み込んだ AtomVM ファームウェアが必要です。
 
-AtomVM に AtomLGFX の native component と LovyanGFX を組み込んで構築し、CoreS3 に書き込みます。CoreS3 用に ESP32-S3、ILI9342C、16 MB flash を指定するレシピです。
+今回は、CoreS3 向けのファームウェアをソースコードから構築します。
 
-```mermaid
-flowchart LR
-  A[AtomVM source] --> D[ESP-IDF build]
-  B[AtomLGFX native] --> D
-  C[LovyanGFX submodule] --> D
-  D --> E[Custom firmware] -->|USB| F[CoreS3]
-```
-
-実測：5分21秒（既存の開発環境）。`Hash of data verified` と正常終了を確認します。通常の Elixir コード変更ではこの手順を繰り返す必要はありません。
-
-## Step 3. Hello World を表示する
+#### ファームウェアを構築・書き込みする
 
 ```bash
-time just hello
+just install-cores3-firmware
+```
+
+このコマンドで以下の処理を行います。
+
+- AtomVM のソースコードの取得
+- AtomLGFX のネイティブコンポーネントの組み込み
+- CoreS3 向けのビルド設定
+- ESP-IDF によるファームウェアの構築
+- CoreS3 への書き込み
+
+初回のビルドには数分以上かかります。開発用 PC の性能やネットワーク環境によって所要時間は異なります。
+
+> この操作により、CoreS3 に書き込まれている既存のファームウェアが上書きされます。
+
+#### 書き込み結果を確認する
+
+以下のようなメッセージが表示されれば、書き込みは成功です。
+
+```text
+Hash of data verified.
+Hard resetting via RTS pin...
+```
+
+AtomVM や AtomLGFX のネイティブコードに変更がなければ、カスタムファームウェアの構築は最初の一度だけで十分です。
+
+以降、Elixir アプリケーションを変更するたびに AtomVM ファームウェアを再構築する必要はありません。
+
+![firmware-build-flow.png](https://qiita-image-store.s3.ap-northeast-1.amazonaws.com/0/82804/248ab8b8-2d47-4c59-9605-000b80436af9.png)
+
+次のステップでは、構築した AtomVM 上で Hello World を動かします。
+
+### Step 3. Hello World を動かす
+
+CoreS3 に Elixir アプリケーションを書き込み、LCD に文字を表示してみましょう。
+
+#### アプリケーションを書き込む
+
+```bash
+just hello
+```
+
+このコマンドで、`examples/hello_world/` にある Elixir アプリケーションをビルドし、CoreS3 に書き込みます。
+
+Step 2 で書き込んだカスタム AtomVM ファームウェアはそのまま利用します。
+
+LCD に白い文字で `Hello World!` と表示されれば成功です。
+
+#### 実行時のログを確認する
+
+```bash
 just monitor
 ```
 
-画面に白い `Hello World!` が表示されます。ログ例：
+必要に応じて CoreS3 のリセットボタンを押してください。
+
+以下のようなログが表示されます。
 
 ```text
-AtomVM: Starting AtomVM revision 0.7.0-beta.0+git.e2cacc99
-lgfx_device: panel driver=ILI9342C size=320x240
+Starting application...
+...
 hello_world: draw complete
 Return value: ok
 ```
 
-終了時の `Going to sleep forever` は一度だけ描画するこのサンプルでは正常です。モニターは Ctrl+T に続けて Q で終了します。必要なら接続後に本体をリセットします。
+Hello World は一度描画して終了するアプリケーションです。
+実行終了後、AtomVM がスリープ状態になるのは正常な動作です。
 
-## Step 4. Hello World を改造する
+ログの確認を終了するには、`Ctrl + T` に続けて `Q` を押します。
 
-`examples/hello_world/lib/sample_app.ex` を開きます。既存の `alias` と `@display_options` は維持し、`start/0` だけを置き換えます。
+#### ソースコードを確認する
+
+`examples/hello_world/lib/sample_app.ex` を開いてみましょう。
+
+描画処理は `start/0` に記述されています。
 
 ```elixir
 def start do
   :ok = LGFX.init(@display_options)
   :ok = LGFX.set_rotation(1)
 
-  :ok = LGFX.render([
-    {:fill_screen, :black},
-    {:set_font, :ascii},
-    {:set_text_color, :white},
-    {:draw_string, "Hello CoreS3!", 16, 16},
-    {:fill_rect, 16, 64, 120, 48, :red},
-    {:fill_circle, 220, 88, 24, :yellow}
-  ])
+  :ok =
+    LGFX.render([
+      {:fill_screen, :black},
+      {:set_font, :ascii},
+      {:set_text_color, :white},
+      {:draw_string, "Hello World!", 16, 16}
+    ])
 
   IO.puts("hello_world: draw complete")
 end
 ```
 
+主な処理は以下のとおりです。
+
+| 処理 | 内容 |
+|---|---|
+| `LGFX.init/1` | LCD などの初期化 |
+| `LGFX.set_rotation/1` | 画面の向きを設定 |
+| `LGFX.render/1` | 描画コマンドをまとめて実行 |
+| `IO.puts/1` | シリアルコンソールにログを出力 |
+
+Elixir のタプルとリストを使って描画内容を記述できるのが、AtomLGFX の特徴の一つです。
+
+#### 画面の座標系
+
+CoreS3 の画面を横向きにすると、描画領域は 320 × 240 ピクセルになります。
+
+画面の左上を原点 `(0, 0)` とし、右方向に X 座標、下方向に Y 座標が増加します。
+
+今回のコードでは、黒い背景の上に、座標 `(16, 16)` から白い文字を描画しています。
+
+![Hello World の描画イメージ](https://qiita-image-store.s3.ap-northeast-1.amazonaws.com/0/82804/7dd09eda-4ca8-4605-8903-48fd3c547d31.png)
+
+次のステップでは、このコードを改造して文字や図形を描画します。
+
+
+### Step 4. Hello World を改造する
+
+Hello World のソースコードを変更し、文字や図形を描画してみましょう。
+
+#### ソースコードを変更する
+
+`examples/hello_world/lib/sample_app.ex` の `start/0` を以下のように変更します。
+
+```elixir
+def start do
+  :ok = LGFX.init(@display_options)
+  :ok = LGFX.set_rotation(1)
+
+  :ok =
+    LGFX.render([
+      {:fill_screen, :black},
+      {:set_font, :ascii},
+      {:set_text_color, :white},
+      {:draw_string, "Hello CoreS3!", 16, 16},
+      {:fill_rect, 16, 64, 120, 48, :red},
+      {:fill_circle, 220, 88, 24, :yellow}
+    ])
+
+  IO.puts("hello_world: draw complete")
+end
+```
+
+#### アプリケーションを書き込む
+
 ```bash
-time just hello
+just hello
+```
+
+LCD に文字、赤い長方形、黄色い円が表示されます。
+
+AtomVM ファームウェアを再構築する必要はありません。
+Elixir アプリケーションだけを書き換えています。
+
+#### 描画コマンドを理解する
+
+今回使用した主な描画コマンドは以下のとおりです。
+
+| コマンド | 引数 |
+|---|---|
+| `:draw_string` | 文字列、x、y |
+| `:fill_rect` | 左上の x、左上の y、幅、高さ、色 |
+| `:fill_circle` | 中心の x、中心の y、半径、色 |
+
+長方形は左上の座標を、円は中心の座標を指定します。
+
+![LCD の座標系と図形描画](https://qiita-image-store.s3.ap-northeast-1.amazonaws.com/0/82804/40cc9701-a02f-4fc8-9c7f-beca3f8d5be2.png)
+
+#### 自由に改造してみる
+
+描画コマンドの引数を変更し、画面の変化を確認してみましょう。
+
+- 表示する文字列を変更する。
+- 背景色や図形の色を変更する。
+- 図形の位置や大きさを変更する。
+- 描画コマンドを追加する。
+
+変更するたびに `just hello` を実行します。
+
+![Elixir アプリケーションの開発サイクル](https://qiita-image-store.s3.ap-northeast-1.amazonaws.com/0/82804/9c9b2ea1-1403-4cf3-99f8-5fbab54dab90.png)
+
+利用できる描画コマンドについては、[AtomLGFX のドキュメント](https://github.com/piyopiyoex/atomlgfx/tree/main/docs) を参照してください。
+
+
+### Step 5. Face デモを動かす
+
+Face デモは、目や口の動き、表情の変化、タッチ入力への反応を表現するアニメーションアプリケーションです。
+
+![Face デモのアニメーションとタッチ入力](https://qiita-image-store.s3.ap-northeast-1.amazonaws.com/0/82804/01aaf38c-3c88-48db-a8aa-e264162946b7.png)
+
+#### アプリケーションを書き込む
+
+```bash
+just flash-app face
+```
+
+LCD に顔のアニメーションが表示されます。
+
+#### アニメーションとタッチ入力を体験する
+
+以下の動作を確認してみましょう。
+
+- 自動的にまばたきする。
+- 時間の経過とともに表情が変化する。
+- 画面をタッチすると、タッチした方向に視線が移動する。
+- 画面をタッチすると口が開き、指を離すと閉じる。
+
+Hello World とは異なり、Face デモは入力処理、状態の更新、描画を繰り返し実行するアプリケーションです。
+
+![静的な描画と動的な描画の違い](https://qiita-image-store.s3.ap-northeast-1.amazonaws.com/0/82804/5d200fbd-215e-4141-83e0-7842bdd4cb31.png)
+
+#### 実行時のログを確認する
+
+```bash
 just monitor
 ```
 
-表示イメージ（概念図、実機写真ではありません）：
-
-```text
-+--------------------------------+
-| Hello CoreS3!                  |
-|                                |
-|  +----------+       (黄)       |
-|  |    赤    |      (    )      |
-|  +----------+       (  )       |
-|                                |
-+--------------------------------+
-```
-
-座標は左上が原点、右が X 正方向、下が Y 正方向です。`fill_rect` の引数は X, Y, 幅, 高さ, 色。`fill_circle` は中心 X, Y, 半径, 色です。描画命令をリストとしてまとめて渡す点に注目します。
-
-## Step 5. Face デモを動かす
-
-```bash
-time just flash-app face
-just monitor
-```
-
-表情の切り替え、まばたき、タッチ時の視線・口の変化を観察します。実測約5.6秒で書き込みまで完了しました。
+以下のようなログが定期的に出力されます。
 
 ```text
 Expression: Happy
 face stats frame=120 touch_ms=5 draw_ms=96 touched=false touch_mode=:screen
 ```
 
-描画を継続するアプリケーションであり、Hello World とは異なります。タッチの目視確認は参加者自身で行ってください。
+| 項目 | 内容 |
+|---|---|
+| `frame` | 描画したフレーム数 |
+| `touch_ms` | タッチ入力の処理時間（ms） |
+| `draw_ms` | 描画処理時間（ms） |
+| `touched` | タッチの検出状態 |
 
-## Step 6. API デモを動かす
+画面に数秒間触れたままにして、`touched` が `true` になることを確認してみましょう。
 
-```bash
-time just flash-app api_demo
-just monitor
-```
+ログの確認を終了するには、`Ctrl + T` に続けて `Q` を押します。
 
-文字、図形などの API の利用例を観察します。検証時は約5.4秒で書き込みが完了し、次のログを確認しました。
+#### ソースコード
 
-```text
-api_demo initialized
-api_demo viewport=240x320
-api_demo rendering
-api_demo ok
-```
+Face デモの主な実装は以下のファイルにあります。
 
-Face の landscape 320×240 と異なり、API デモのログでは 240×320 です。各サンプルの回転設定によって論理座標系が異なります。
+`examples/elixir/lib/sample_app/face.ex`
 
-### Part 1 チェックポイント
+Part 3 では、このソースコードを読み解き、タッチ入力に対する動作を改造します。
 
-- [ ] カスタム AtomVM を構築・書き込みできた
-- [ ] Hello World と改造した図形を表示できた
-- [ ] Face と API デモを起動できた
-- [ ] シリアルログを確認できた
+
+### Part 1 のまとめ
+
+ここまでに、以下のことを体験しました。
+
+- 開発環境のセットアップ
+- カスタム AtomVM ファームウェアの構築
+- Elixir アプリケーションのビルドと書き込み
+- 文字や図形の描画
+- アニメーションとタッチ入力
+
+AtomLGFX では、文字や図形、画像の描画に加え、Sprite を利用した描画やタッチ入力など、さまざまな機能を利用できます。
+
+![atomlgfx-features.png](https://qiita-image-store.s3.ap-northeast-1.amazonaws.com/0/82804/7aed7bc0-2e84-40ea-8886-779c17fe9ade.png)
+
+カスタム AtomVM ファームウェアを一度構築すれば、以降は Elixir アプリケーションの変更と書き込みを繰り返すことで開発を進められます。
+
+Part 2 では、`just` コマンドの裏側で何が行われているのか、Elixir のコードがどのように LCD の描画につながるのかを見ていきます。
+
+
 
 ---
 
